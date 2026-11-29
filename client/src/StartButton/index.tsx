@@ -16,7 +16,7 @@ const StartButton = (props: { node_id: types.TNodeId }) => {
     <button
       type="button"
       aria-label="Start timer"
-      title="Start timer"
+      title="Start timer (from a desktop task editor: Ctrl/Cmd + .)"
       className="btn-icon"
       onClick={on_click}
       onDoubleClick={utils.prevent_propagation}

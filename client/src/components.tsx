@@ -197,9 +197,13 @@ const NodeFilterQueryInput = () => {
           value={nodeFilterQuery}
           onChange={handle_change}
           onKeyDown={onKeyDown}
+          aria-keyshortcuts="Meta+K"
           className="h-[2em] border-none"
           ref={ref}
         />
+        <kbd aria-hidden="true" className="mx-1 shrink-0 text-xs">
+          ⌘K
+        </kbd>
         <button
           type="button"
           aria-label="Clear task search"
@@ -495,7 +499,7 @@ const Menu = (props: {
       <Mt.Switch
         checked={sortByCtime}
         onChange={get_toggle(setSortByCtime)}
-        label="Ctime"
+        label="By creation time"
       />
       <Mt.Switch
         checked={show_todo_only}
@@ -512,21 +516,21 @@ const Menu = (props: {
         onClick={_smallestToTop}
         onDoubleClick={prevent_propagation}
       >
-        Small
+        Smallest to top
       </button>
       <button
         className="btn-icon flex-none"
         onClick={_closestToTop}
         onDoubleClick={prevent_propagation}
       >
-        Due
+        Earliest due to top
       </button>
       <button
         className="btn-icon flex-none"
         onClick={move_important_node_to_top}
         onDoubleClick={prevent_propagation}
       >
-        Important
+        Important to top
       </button>
       <NodeFilterQueryInput />
       <NodeIdsInput />
@@ -1070,6 +1074,10 @@ function TodoQueueHeader() {
     <div className="min-h-[1px]">
       <PredictedNextNodes />
       <RunningNodes />
+      <p className="m-0 text-xs">
+        From a task editor, <kbd>Ctrl/Cmd + .</kbd> starts a timer or stops all
+        timers.
+      </p>
       <hr />
     </div>
   );

@@ -20,7 +20,7 @@ const StopButton = ({
     <button
       type="button"
       aria-label="Stop timer"
-      title="Stop timer"
+      title="Stop timer (from a desktop task editor: Ctrl/Cmd + Shift + .)"
       className="btn-icon"
       onClick={on_click}
       ref={ref}

@@ -161,6 +161,15 @@ async def _check_task_timer_shortcuts(
 
 
 async def _check_keyboard_help(page: playwright.async_api.Page) -> None:
+    await playwright.async_api.expect(
+        page.get_by_role("textbox", name="Search tasks")
+    ).to_have_attribute("aria-keyshortcuts", "Meta+K")
+    await playwright.async_api.expect(
+        page.get_by_role("button", name="Earliest due to top")
+    ).to_be_attached()
+    await playwright.async_api.expect(
+        page.get_by_text("From a task editor", exact=False)
+    ).to_be_attached()
     await page.get_by_role("button", name="App menu").press("Enter")
     await page.get_by_role("menuitem", name="Keyboard shortcuts").press("Enter")
     help_dialog = page.get_by_role("dialog", name="Keyboard shortcuts")
