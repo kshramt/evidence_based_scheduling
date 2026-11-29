@@ -1,4 +1,5 @@
 import * as React from "react";
+import { TaskPrediction } from "./TaskPrediction";
 
 import CopyNodeIdButton from "./CopyNodeIdButton";
 import { EntryButtons } from "./EntryButtons";
@@ -147,10 +148,10 @@ const TodoQueueEntry = (props: {
         </button>
         <EntryInfos node_id={props.node_id} isRoot={props.isRoot} />
       </div>
-      <div>
-        {0 <= leaf_estimates_sum && utils.digits1(leaf_estimates_sum) + " | "}
-        {percentiles.map(utils.digits1).join(", ")}
-      </div>
+      <TaskPrediction
+        leafEstimateSum={leaf_estimates_sum}
+        percentiles={percentiles}
+      />
     </>
   );
 };
