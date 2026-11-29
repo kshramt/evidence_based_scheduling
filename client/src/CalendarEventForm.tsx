@@ -80,6 +80,9 @@ const gridStyle = {
 };
 const buttonRowStyle = { gridColumn: "span 4" };
 
+const positiveInteger = (value: number) =>
+  Number.isSafeInteger(value) && value > 0 ? value : null;
+
 const CalendarEventForm = (props: {
   event?: types.TEvent;
   onSubmit: (event: types.TEvent) => void;
@@ -130,57 +133,43 @@ const CalendarEventFormImpl = (props: {
   );
   const [startValid, setStartValid] = React.useState(true);
   const [untilValid, setUntilValid] = React.useState(true);
-  const canSubmit = startValid && untilValid;
-
-  const [duration, setDuration] = React.useState<number>(
+  const numberId = React.useId();
+  const [durationInput, setDurationInput] = React.useState(
     props.event
-      ? times.ensureTzTime(props.event.interval_set.end) -
-          times.ensureTzTime(props.event.interval_set.start)
-      : DAY,
+      ? String(
+          (times.ensureTzTime(props.event.interval_set.end) -
+            times.ensureTzTime(props.event.interval_set.start)) /
+            MINUTE,
+        )
+      : String(DAY / MINUTE),
   );
-  const handleDurationChange = React.useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const duration = parseFloat(e.target.value);
-      if (isNaN(duration)) {
-        return;
-      }
-      setDuration(Math.floor(duration * MINUTE));
-    },
-    [setDuration],
+  const [deltaInput, setDeltaInput] = React.useState(
+    String((props.event?.interval_set.delta ?? DAY) / HOUR),
   );
-
-  const [delta, setDelta] = React.useState<number>(
-    props.event?.interval_set.delta || DAY,
-  ); // 0 will not happen in practice.
-  const handleDeltaChange = React.useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const delta = parseFloat(e.target.value);
-      if (isNaN(delta)) {
-        return;
-      }
-      setDelta(Math.floor(delta * HOUR));
-    },
-    [setDelta],
-  );
+  const duration = positiveInteger(Math.round(Number(durationInput) * MINUTE));
+  const delta = positiveInteger(Math.round(Number(deltaInput) * HOUR));
 
   const [limit, setLimit] = React.useState<intervals.TLimit>(
     props.event === undefined ? { c: 1 } : props.event.interval_set.limit,
   );
-  const handleCountLimitChange = React.useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const c = parseInt(e.target.value);
-      if (isNaN(c)) {
-        return;
-      }
-      setLimit({ c });
-    },
-    [setLimit],
+  const [countInput, setCountInput] = React.useState(
+    limit !== null && !times.tTime(limit) ? String(limit.c) : "1",
   );
+  const count = positiveInteger(Number(countInput));
+  const countRequired = getLimitType(limit) === "Count";
+  const countInvalid = countRequired && count === null;
+  const canSubmit =
+    startValid &&
+    untilValid &&
+    duration !== null &&
+    delta !== null &&
+    !countInvalid;
 
   const handleLimitTypeChange = React.useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       setUntilValid(true);
       if (e.target.value === "Count") {
+        setCountInput("1");
         setLimit({ c: 1 });
       } else if (e.target.value === "Until") {
         setLimit(tomorrow);
@@ -192,11 +181,12 @@ const CalendarEventFormImpl = (props: {
   );
 
   const handleSubmit = React.useCallback(
-    (e: React.MouseEvent<HTMLButtonElement>) => {
+    (e: React.SyntheticEvent<HTMLFormElement>) => {
       const propsEvent = props.event;
       const propsOnSubmit = props.onSubmit;
       e.preventDefault();
-      if (!canSubmit) return;
+      if (!canSubmit || duration === null || delta === null) return;
+      const savedLimit = countRequired && count !== null ? { c: count } : limit;
       const end = times.tTzTime(start)
         ? start + duration
         : { f: start.f + duration };
@@ -207,7 +197,7 @@ const CalendarEventFormImpl = (props: {
                 start,
                 end,
                 delta,
-                limit,
+                limit: savedLimit,
               },
               status: [times.getTzNow()],
             }
@@ -215,15 +205,27 @@ const CalendarEventFormImpl = (props: {
               draft.interval_set.start = start;
               draft.interval_set.end = end;
               draft.interval_set.delta = delta;
-              draft.interval_set.limit = limit;
+              draft.interval_set.limit = savedLimit;
             });
       propsOnSubmit(event);
     },
-    [start, duration, props.event, props.onSubmit, delta, limit, canSubmit],
+    [
+      start,
+      duration,
+      props.event,
+      props.onSubmit,
+      delta,
+      limit,
+      canSubmit,
+      countRequired,
+      count,
+    ],
   );
 
   return (
-    <div
+    <form
+      noValidate
+      onSubmit={handleSubmit}
       className="grid items-baseline gap-[0.5em] whitespace-nowrap [&>input]:min-w-0"
       style={gridStyle}
     >
@@ -241,23 +243,49 @@ const CalendarEventFormImpl = (props: {
       <span className="text-right">Duration (min):</span>
       <input
         type="number"
-        required
-        value={duration / MINUTE}
-        onChange={handleDurationChange}
+        step="any"
+        aria-label="Duration (minutes)"
+        aria-invalid={duration === null}
+        aria-describedby={
+          duration === null ? `${numberId}-duration` : undefined
+        }
+        value={durationInput}
+        onChange={(e) => setDurationInput(e.currentTarget.value)}
       />
       <div />
       <div />
+      {duration === null && (
+        <span
+          id={`${numberId}-duration`}
+          className="whitespace-normal text-sm"
+          style={buttonRowStyle}
+        >
+          Enter a positive duration in minutes.
+        </span>
+      )}
 
       {/* Row 3 */}
       <span className="text-right">Delta (h):</span>
       <input
         type="number"
-        required
-        value={delta / HOUR}
-        onChange={handleDeltaChange}
+        step="any"
+        aria-label="Repeat every (hours)"
+        aria-invalid={delta === null}
+        aria-describedby={delta === null ? `${numberId}-delta` : undefined}
+        value={deltaInput}
+        onChange={(e) => setDeltaInput(e.currentTarget.value)}
       />
       <div />
       <div />
+      {delta === null && (
+        <span
+          id={`${numberId}-delta`}
+          className="whitespace-normal text-sm"
+          style={buttonRowStyle}
+        >
+          Enter a positive repeat interval in hours.
+        </span>
+      )}
 
       {/* Row 4 */}
       <span className="text-right">Limit type:</span>
@@ -284,35 +312,42 @@ const CalendarEventFormImpl = (props: {
           ) : (
             <input
               type="number"
-              value={limit.c}
-              required
-              onChange={handleCountLimitChange}
+              step={1}
+              aria-label="Repeat count"
+              aria-invalid={countInvalid}
+              aria-describedby={countInvalid ? `${numberId}-count` : undefined}
+              value={countInput}
+              onChange={(e) => setCountInput(e.currentTarget.value)}
             />
           )}
           <div />
           <div />
+          {countInvalid && (
+            <span
+              id={`${numberId}-count`}
+              className="whitespace-normal text-sm"
+              style={buttonRowStyle}
+            >
+              Enter a positive whole number of occurrences.
+            </span>
+          )}
         </>
       )}
 
       {/* Row 6 */}
       <div className="text-center" style={buttonRowStyle}>
-        {!canSubmit && (
+        {(!startValid || !untilValid) && (
           <span role="status">
             {startValid
               ? "Enter a valid repeat-until time."
               : "Enter a valid start time."}
           </span>
         )}
-        <button
-          type="button"
-          className="btn-icon"
-          onClick={handleSubmit}
-          disabled={!canSubmit}
-        >
+        <button type="submit" className="btn-icon" disabled={!canSubmit}>
           Set event
         </button>
       </div>
-    </div>
+    </form>
   );
 };
 

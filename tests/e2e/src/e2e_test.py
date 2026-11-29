@@ -683,7 +683,7 @@ async def _save_boundary_event(
     await records.nth(2).fill(label)
     dialog = page.get_by_role("dialog")
     async with page.expect_response(is_head_update) as event_update:
-        await dialog.get_by_role("button", name="Set event").click()
+        await dialog.get_by_role("spinbutton", name="Duration (minutes)").press("Enter")
     assert await (await event_update.value).json() == {"updated": True}
 
 
