@@ -30,6 +30,7 @@ import StartConcurrentButton from "./StartConcurrentButton";
 import { StartOrStopButtons } from "./StartOrStopButtons";
 import StopButton from "./StopButton";
 import { TaskTreeButton } from "./TaskTreeButton";
+import { TaskPrediction } from "./TaskPrediction";
 import { TextArea } from "./TextArea";
 import { TodoToDoneButton } from "./TodoToDoneButton";
 import { TodoToDontButton } from "./TodoToDontButton";
@@ -1431,10 +1432,12 @@ const TreeEntry = (props: {
         )}
         <EntryInfos node_id={props.node_id} isRoot={is_root} />
       </div>
-      {status === "todo" &&
-        0 <= leaf_estimates_sum &&
-        utils.digits1(leaf_estimates_sum) + " | "}
-      {status === "todo" && percentiles.map(utils.digits1).join(", ")}
+      {status === "todo" && (
+        <TaskPrediction
+          leafEstimateSum={leaf_estimates_sum}
+          percentiles={percentiles}
+        />
+      )}
       {is_root ? null : (
         <EntryButtons
           node_id={props.node_id}
@@ -1493,10 +1496,12 @@ const MobileEntryButtons = (props: { node_id: types.TNodeId }) => {
         {is_root || <LastRange node_id={props.node_id} />}
       </div>
       <div className="flex w-fit gap-x-[0.25em] items-baseline pt-[0.25em]">
-        {status === "todo" &&
-          0 <= leaf_estimates_sum &&
-          utils.digits1(leaf_estimates_sum) + " | "}
-        {status === "todo" && percentiles.map(utils.digits1).join(", ")}
+        {status === "todo" && (
+          <TaskPrediction
+            leafEstimateSum={leaf_estimates_sum}
+            percentiles={percentiles}
+          />
+        )}
       </div>
     </div>
   );
