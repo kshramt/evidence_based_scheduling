@@ -47,16 +47,17 @@ export const EntryButtons = (props: {
 
 const MoveUpButton = (props: { node_id: types.TNodeId }) => {
   const dispatch = useDispatch();
-  const on_click = React.useCallback(() => {
+  const on_click = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget;
+    const hadFocus = document.activeElement === button;
     dispatch(actions.moveUp_(props.node_id));
-    doFocusMoveUpButton(props.node_id);
-  }, [props.node_id, dispatch]);
+    if (hadFocus) restoreMovedButtonFocus(button);
+  };
 
   return (
     <button
       className="btn-icon"
       onClick={on_click}
-      ref={moveUpButtonRefOf(props.node_id)}
       type="button"
       aria-label="Move task up"
       title="Move task up"
@@ -69,16 +70,17 @@ const MoveUpButton = (props: { node_id: types.TNodeId }) => {
 
 const MoveDownButton = (props: { node_id: types.TNodeId }) => {
   const dispatch = useDispatch();
-  const on_click = React.useCallback(() => {
+  const on_click = (event: React.MouseEvent<HTMLButtonElement>) => {
+    const button = event.currentTarget;
+    const hadFocus = document.activeElement === button;
     dispatch(actions.moveDown_(props.node_id));
-    doFocusMoveDownButton(props.node_id);
-  }, [props.node_id, dispatch]);
+    if (hadFocus) restoreMovedButtonFocus(button);
+  };
 
   return (
     <button
       className="btn-icon"
       onClick={on_click}
-      ref={moveDownButtonRefOf(props.node_id)}
       type="button"
       aria-label="Move task down"
       title="Move task down"
@@ -89,18 +91,10 @@ const MoveDownButton = (props: { node_id: types.TNodeId }) => {
   );
 };
 
-const doFocusMoveUpButton = (node_id: types.TNodeId) => {
-  setTimeout(() => utils.focus(moveUpButtonRefOf(node_id).current), 100);
+const restoreMovedButtonFocus = (button: HTMLButtonElement) => {
+  requestAnimationFrame(() => {
+    if (button.isConnected && document.activeElement === document.body) {
+      button.focus({ preventScroll: true });
+    }
+  });
 };
-
-const doFocusMoveDownButton = (node_id: types.TNodeId) => {
-  setTimeout(() => utils.focus(moveDownButtonRefOf(node_id).current), 100);
-};
-
-const moveUpButtonRefOf = utils.memoize1((_: types.TNodeId) =>
-  React.createRef<HTMLButtonElement>(),
-);
-
-const moveDownButtonRefOf = utils.memoize1((_: types.TNodeId) =>
-  React.createRef<HTMLButtonElement>(),
-);
