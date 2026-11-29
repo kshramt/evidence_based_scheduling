@@ -411,6 +411,12 @@ export const ToggleShowMobileButton = () => {
   );
 };
 
+const ToolbarSaveStatus = ({ ctx }: { ctx: states.PersistentStateManager }) => (
+  <div className="flex w-[clamp(7rem,24vw,12rem)] shrink-0 flex-col items-start [&>span]:whitespace-normal [&>span]:leading-tight [&>button]:text-xs">
+    <ctx.SaveStatus />
+  </div>
+);
+
 const Menu = (props: {
   ctx: states.PersistentStateManager;
   logOut: () => void;
@@ -456,7 +462,7 @@ const Menu = (props: {
         db={props.ctx.db}
         logOut={props.logOut}
       />
-      <props.ctx.SaveStatus />
+      <ToolbarSaveStatus ctx={props.ctx} />
       <button
         className="btn-icon"
         onClick={stop_all}
@@ -1154,7 +1160,7 @@ const MobileMenu = (props: {
         db={props.ctx.db}
         logOut={props.logOut}
       />
-      <props.ctx.SaveStatus />
+      <ToolbarSaveStatus ctx={props.ctx} />
       <button
         className="btn-icon"
         onClick={stop_all}
