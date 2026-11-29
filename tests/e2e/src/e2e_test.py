@@ -209,7 +209,17 @@ async def _check_pinned_filter(
     await page.keyboard.press("Escape")
     await playwright.async_api.expect(page.get_by_role("dialog")).to_have_count(0)
 
-    await child.locator("../..").get_by_role("button", name="done", exact=True).click()
+    await playwright.async_api.expect(
+        child.locator("../..").get_by_role("button", name="Mark task as won't do")
+    ).to_be_visible()
+    await playwright.async_api.expect(
+        child.locator("../..").get_by_role("button", name="Start concurrent timer")
+    ).to_be_visible()
+    await (
+        child.locator("../..")
+        .get_by_role("button", name="Mark task done", exact=True)
+        .click()
+    )
     await playwright.async_api.expect(child).to_have_count(0)
     await parent.dblclick()
     await playwright.async_api.expect(child).to_have_value(child_text)

@@ -14,6 +14,9 @@ const StartConcurrentButton = (props: { node_id: types.TNodeId }) => {
   }, [props.node_id, dispatch]);
   return (
     <button
+      type="button"
+      aria-label="Start concurrent timer"
+      title="Start concurrent timer"
       className="btn-icon"
       onClick={on_click}
       onDoubleClick={utils.prevent_propagation}

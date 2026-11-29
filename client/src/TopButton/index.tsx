@@ -12,6 +12,9 @@ const TopButton = (props: { node_id: types.TNodeId; disabled?: boolean }) => {
   }, [props.node_id, dispatch]);
   return (
     <button
+      type="button"
+      aria-label="Move task to top"
+      title="Move task to top"
       className="btn-icon"
       onClick={on_click}
       onDoubleClick={utils.prevent_propagation}

@@ -15,6 +15,9 @@ export const TodoToDontButton = (props: { node_id: types.TNodeId }) => {
 
   return (
     <button
+      type="button"
+      aria-label="Mark task as won't do"
+      title="Mark task as won't do"
       className="btn-icon"
       onClick={on_click}
       onDoubleClick={utils.prevent_propagation}
