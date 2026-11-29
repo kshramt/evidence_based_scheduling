@@ -16,7 +16,7 @@ const StartConcurrentButton = (props: { node_id: types.TNodeId }) => {
     <button
       type="button"
       aria-label="Start concurrent timer"
-      title="Start concurrent timer"
+      title="Start concurrent timer (from a desktop task editor: Ctrl/Cmd + Shift + .)"
       className="btn-icon"
       onClick={on_click}
       onDoubleClick={utils.prevent_propagation}
