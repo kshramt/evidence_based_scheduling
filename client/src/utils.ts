@@ -223,20 +223,32 @@ export async function getAllFromIndexedDb<T>(db: idb.IDBPDatabase<T>) {
 export const sleep = (msec: number) =>
   new Promise((resolve) => setTimeout(resolve, msec));
 
-export const waitForIdExists = async (
+export const waitForIdExists = (
   id: string,
   timeout: number,
-  dt: number = 10,
-) => {
-  const t0 = performance.now();
-  while (performance.now() < t0 + timeout) {
-    const el = document.getElementById(id);
-    if (el) {
-      return el;
-    }
-    await sleep(dt);
-  }
-  return document.getElementById(id);
+): Promise<HTMLElement | null> => {
+  const found = document.getElementById(id);
+  if (found) return Promise.resolve(found);
+  return new Promise((resolve) => {
+    const finish = (element: HTMLElement | null) => {
+      observer.disconnect();
+      clearTimeout(timer);
+      resolve(element);
+    };
+    const observer = new MutationObserver(() => {
+      const element = document.getElementById(id);
+      if (element) finish(element);
+    });
+    const timer = setTimeout(
+      () => finish(document.getElementById(id)),
+      timeout,
+    );
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributeFilter: ["id"],
+    });
+  });
 };
 
 const isElementInViewport = (el: HTMLElement) => {
@@ -250,7 +262,7 @@ const isElementInViewport = (el: HTMLElement) => {
 };
 
 export const focusRobustly = async (id: string) => {
-  const el = await waitForIdExists(id, 200);
+  const el = document.getElementById(id) ?? (await waitForIdExists(id, 200));
   if (!el) {
     return;
   }

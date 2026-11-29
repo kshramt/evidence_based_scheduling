@@ -1,6 +1,20 @@
 import { test, expect, vi } from "vitest";
 import * as T from "./utils";
 
+test("waits for the target to mount without waiting for a polling interval", async () => {
+  const task = document.createElement("textarea");
+  task.id = "focus-task-mounts";
+  const focus = T.focusRobustly(task.id);
+  document.body.append(task);
+  try {
+    await focus;
+    expect(document.activeElement).toBe(task);
+    expect(await T.waitForIdExists("missing-focus-task", 1)).toBeNull();
+  } finally {
+    task.remove();
+  }
+});
+
 test("focuses an offscreen task as soon as the first scroll reveals it", async () => {
   const task = document.createElement("textarea");
   task.id = "focus-test-task";

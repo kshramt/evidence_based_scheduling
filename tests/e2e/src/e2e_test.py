@@ -206,6 +206,7 @@ async def _check_pinned_filter(
     child: playwright.async_api.Locator,
     child_text: str,
 ) -> None:
+    await _check_move_keeps_new_focus(page, child)
     await (
         parent.locator("../..").get_by_role("button", name="Show task details").click()
     )
@@ -264,6 +265,24 @@ async def _check_pinned_filter(
     await todo_filter.press("Space")
     await playwright.async_api.expect(child).to_have_value(child_text)
     await playwright.async_api.expect(pinned_child).to_have_value(child_text)
+
+
+async def _check_move_keeps_new_focus(
+    page: playwright.async_api.Page, task: playwright.async_api.Locator
+) -> None:
+    move = task.locator("../..").get_by_role("button", name="Move task down")
+    await move.evaluate(
+        """(button) => {
+            button.focus();
+            button.click();
+            document.querySelector('input[aria-label="Search tasks"]').focus();
+        }"""
+    )
+    # The old delayed focus restore ran 100 ms after the click.
+    await page.wait_for_timeout(150)
+    await playwright.async_api.expect(
+        page.get_by_role("textbox", name="Search tasks")
+    ).to_be_focused()
 
 
 async def _check_queue_navigation(
