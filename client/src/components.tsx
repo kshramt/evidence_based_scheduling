@@ -29,6 +29,7 @@ import StartButton from "./StartButton";
 import StartConcurrentButton from "./StartConcurrentButton";
 import { StartOrStopButtons } from "./StartOrStopButtons";
 import StopButton from "./StopButton";
+import { TaskTreeButton } from "./TaskTreeButton";
 import { TextArea } from "./TextArea";
 import { TodoToDoneButton } from "./TodoToDoneButton";
 import { TodoToDontButton } from "./TodoToDontButton";
@@ -867,9 +868,6 @@ const PlannedNode = (props: {
   time_node_id: types.TTimeNodeId;
   Component: "div" | "td";
 }) => {
-  const text = utils.assertV(
-    useSelector((state) => state.swapped_caches.text?.[props.node_id]),
-  );
   const status = utils.assertV(
     useSelector((state) => state.swapped_nodes.status?.[props.node_id]),
   );
@@ -884,7 +882,6 @@ const PlannedNode = (props: {
       }),
     );
   }, [props.time_node_id, props.node_id, dispatch]);
-  const to_tree = utils.useToTree(props.node_id);
   return (
     <props.Component
       className={utils.join(
@@ -894,22 +891,18 @@ const PlannedNode = (props: {
       onMouseOver={turnOn}
       onMouseLeave={turnOff}
     >
-      <span
-        title={text}
-        onClick={to_tree}
+      <TaskTreeButton
+        nodeId={props.node_id}
+        maxLength={40}
         className={utils.join(
-          "w-[15em] block whitespace-nowrap overflow-hidden cursor-pointer",
+          "w-[15em] block whitespace-nowrap overflow-hidden",
           status === "done"
             ? "text-red-600 dark:text-red-400"
             : status === "dont"
               ? "text-neutral-500"
               : undefined,
         )}
-        role="button"
-        tabIndex={0}
-      >
-        {text.slice(0, 40)}
-      </span>
+      />
       {(isOn || is_running) && (
         <div className="flex w-fit gap-x-[0.25em]">
           {is_running ? (
@@ -1413,22 +1406,16 @@ const MobilePredictedNextNodes = () => {
   );
 };
 const MobilePredictedNextNode = (props: { node_id: types.TNodeId }) => {
-  const text = utils.assertV(
-    useSelector((state) => state.swapped_caches.text?.[props.node_id]),
-  );
-  const to_tree = utils.useToTree(props.node_id);
+  const dispatch = useDispatch();
   return (
     <div className="flex w-fit gap-x-[0.25em] items-baseline py-[0.125em]">
       <StartButton node_id={props.node_id} />
       <StartConcurrentButton node_id={props.node_id} />
-      <span
-        onClick={to_tree}
-        className="cursor-pointer"
-        role="button"
-        tabIndex={0}
-      >
-        {text.slice(0, 30)}
-      </span>
+      <TaskTreeButton
+        nodeId={props.node_id}
+        maxLength={30}
+        openTask={() => dispatch(actions.toggleDrawerAction(props.node_id))}
+      />
     </div>
   );
 };
@@ -1448,23 +1435,12 @@ const PredictedNextNodes = () => {
   );
 };
 const PredictedNextNode = (props: { node_id: types.TNodeId }) => {
-  const text = utils.assertV(
-    useSelector((state) => state.swapped_caches.text?.[props.node_id]),
-  );
-  const to_tree = utils.useToTree(props.node_id);
   return (
     <div className="flex w-fit gap-x-[0.25em] items-baseline py-[0.125em]">
       <StartButton node_id={props.node_id} />
       <StartConcurrentButton node_id={props.node_id} />
       <CopyNodeIdButton node_id={props.node_id} />
-      <span
-        onClick={to_tree}
-        className="cursor-pointer"
-        role="button"
-        tabIndex={0}
-      >
-        {text.slice(0, 30)}
-      </span>
+      <TaskTreeButton nodeId={props.node_id} maxLength={30} />
     </div>
   );
 };
