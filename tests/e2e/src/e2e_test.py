@@ -91,6 +91,27 @@ async def test_e2e(
     await _check_pinned_filter(page, parent, child, child_text)
     await _check_keyboard_exports(page)
     await _check_keyboard_help(page)
+    await _check_narrow_desktop(page, parent)
+
+
+async def _check_narrow_desktop(
+    page: playwright.async_api.Page, task: playwright.async_api.Locator
+) -> None:
+    nav = page.get_by_role("navigation", name="Desktop panes")
+    for width in (360, 390, 768):
+        await page.set_viewport_size({"width": width, "height": 900})
+        await nav.get_by_role("button", name="Tree", exact=True).click()
+        details = task.locator("../..").get_by_role("button", name="Show task details")
+        await playwright.async_api.expect(details).to_be_in_viewport()
+        await details.click()
+        dialog = page.get_by_role("dialog")
+        await playwright.async_api.expect(dialog).to_be_visible()
+        await dialog.get_by_role("button", name="Close task details").click()
+        await playwright.async_api.expect(dialog).to_be_hidden()
+        await nav.get_by_role("button", name="To-do queue", exact=True).click()
+        await playwright.async_api.expect(
+            page.locator('[data-desktop-pane="todo"]')
+        ).to_be_in_viewport()
 
 
 async def _check_task_timer_shortcuts(
