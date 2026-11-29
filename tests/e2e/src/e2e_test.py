@@ -91,10 +91,10 @@ async def test_e2e(
     await _check_pinned_filter(page, parent, child, child_text)
     await _check_keyboard_exports(page)
     await _check_keyboard_help(page)
-    await _check_narrow_desktop(page, parent)
+    await _check_responsive_views(page, parent)
 
 
-async def _check_narrow_desktop(
+async def _check_responsive_views(
     page: playwright.async_api.Page, task: playwright.async_api.Locator
 ) -> None:
     nav = page.get_by_role("navigation", name="Desktop panes")
@@ -116,6 +116,14 @@ async def _check_narrow_desktop(
         await playwright.async_api.expect(
             page.locator('[data-desktop-pane="todo"]')
         ).to_be_in_viewport()
+    await page.get_by_role("button", name="App menu").click()
+    await page.get_by_role("menuitem", name="Show mobile version").click()
+    search = page.get_by_role("textbox", name="Search tasks")
+    await search.fill("short task")
+    status = page.get_by_role("status").filter(has_text="match")
+    await playwright.async_api.expect(status).to_have_text("1 match")
+    await search.fill("term with no matches")
+    await playwright.async_api.expect(status).to_have_text("0 matches")
 
 
 async def _check_task_timer_shortcuts(
@@ -301,6 +309,11 @@ async def _check_queue_navigation(
 
     await search.fill(child_text)
     await playwright.async_api.expect(match_status).to_have_text("1 to-do match")
+    await playwright.async_api.expect(
+        queue.locator('[data-search-match="true"]').get_by_role(
+            "button", name=child_text, exact=True
+        )
+    ).to_be_attached()
     await search.press("Enter")
     await playwright.async_api.expect(child).to_be_focused()
     await playwright.async_api.expect(queue.locator("hr")).to_be_attached()
@@ -337,7 +350,6 @@ async def _check_queue_navigation(
     await playwright.async_api.expect(search).to_have_value("")
     await playwright.async_api.expect(search).to_be_focused()
     await playwright.async_api.expect(match_status).to_have_count(0)
-
     await _check_search_focus_after_edit(page, parent, rows, child_text)
 
 
@@ -347,6 +359,9 @@ async def _check_search_focus_after_edit(
     rows: playwright.async_api.Locator,
     child_text: str,
 ) -> None:
+    await playwright.async_api.expect(
+        rows.locator('[data-search-match="true"]')
+    ).to_have_count(0)
     search = page.get_by_role("textbox", name="Search tasks")
     await search.fill(child_text)
     await parent.fill("short task edited")
