@@ -541,6 +541,16 @@ const Menu = (props: {
   );
 };
 
+const desktopPanes = [
+  ["todo", "To-do queue"],
+  ["history", "Done and skipped"],
+  ["tree", "Tree"],
+  ["calendar", "Calendar"],
+  ["gantt", "Gantt"],
+  ["timeline", "Timeline"],
+  ["pinned", "Pinned"],
+] as const;
+
 const Body = () => {
   const root = useSelector((state) => {
     return state.data.root;
@@ -557,6 +567,11 @@ const Body = () => {
     [root, showTodoOnly, showStrongEdgeOnly],
   );
   const pin = Jotai.useAtomValue(states.pinQueueAtomMap.get(session));
+  const showGantt = Jotai.useAtomValue(states.showGanttAtomMap.get(session));
+  const hasPinned = useSelector(
+    (state) => state.data.pinned_sub_trees.length > 0,
+  );
+  const panes = React.useRef<HTMLDivElement>(null);
   const handleNonTodoQueueSBTTBClick = useCallback(() => {
     nonTodoQueueNodesRef.current?.scrollTo({ top: 0 });
   }, []);
@@ -571,36 +586,111 @@ const Body = () => {
     treeNodesRef.current?.scrollTo({ top: 0 });
   }, [treeNodesRef]);
   return (
-    <div className="flex flex-1 gap-x-[1em] overflow-y-hidden">
-      <div className="overflow-y-auto flex-none w-[52em] pl-[2em]">
-        <SBTTB onClick={handleTodoQueueSBTTBClick} />
-        <SBTBB onClick={handleTodoQueueSBTBBClick} />
-        <TodoQueueNodes virtuosoRef={todoQueueNodesRef} />
-      </div>
-      <div className={utils.join("flex", pin && "w-full overflow-x-auto")}>
-        <div className="overflow-y-auto flex-none w-[46em] pl-[2em]">
-          <SBTTB onClick={handleNonTodoQueueSBTTBClick} />
-          <NonTodoQueueNodes virtuosoRef={nonTodoQueueNodesRef} />
+    <div className="flex min-h-0 flex-1 flex-col">
+      <nav
+        aria-label="Desktop panes"
+        className="flex shrink-0 gap-1 overflow-x-auto px-1 py-1 lg:hidden"
+      >
+        {desktopPanes.map(([pane, label]) => {
+          if (
+            (pane === "gantt" && !showGantt) ||
+            (pane === "pinned" && !hasPinned)
+          )
+            return null;
+          return (
+            <button
+              key={pane}
+              type="button"
+              className="btn-icon shrink-0 whitespace-nowrap px-2"
+              onClick={() => {
+                const destination = panes.current?.querySelector<HTMLElement>(
+                  `[data-desktop-pane="${pane}"]`,
+                );
+                destination?.scrollIntoView({
+                  block: "nearest",
+                  inline: "start",
+                });
+                destination?.focus({ preventScroll: true });
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
+      </nav>
+      <div
+        ref={panes}
+        className="flex min-h-0 flex-1 gap-x-[1em] overflow-y-hidden max-lg:overflow-x-auto"
+      >
+        <div
+          data-desktop-pane="todo"
+          tabIndex={-1}
+          className="overflow-auto flex-none w-[52em] pl-[2em] max-lg:w-screen max-lg:pl-0"
+        >
+          <SBTTB onClick={handleTodoQueueSBTTBClick} />
+          <SBTBB onClick={handleTodoQueueSBTBBClick} />
+          <TodoQueueNodes virtuosoRef={todoQueueNodesRef} />
         </div>
         <div
-          className="content-visibility-auto overflow-y-auto flex-none"
-          ref={treeNodesRef}
+          className={utils.join(
+            "flex max-lg:shrink-0",
+            pin && "lg:w-full lg:overflow-x-auto",
+          )}
         >
-          <SBTTB onClick={handleTreeSBTTBClick} />
-          <TreeViewContext value={treeView}>
-            <TreeNode node_id={root} />
-          </TreeViewContext>
+          <div
+            data-desktop-pane="history"
+            tabIndex={-1}
+            className="overflow-auto flex-none w-[46em] pl-[2em] max-lg:w-screen max-lg:pl-0"
+          >
+            <SBTTB onClick={handleNonTodoQueueSBTTBClick} />
+            <NonTodoQueueNodes virtuosoRef={nonTodoQueueNodesRef} />
+          </div>
+          <div
+            data-desktop-pane="tree"
+            tabIndex={-1}
+            className="content-visibility-auto overflow-y-auto flex-none max-lg:w-screen"
+            ref={treeNodesRef}
+          >
+            <SBTTB onClick={handleTreeSBTTBClick} />
+            <TreeViewContext value={treeView}>
+              <TreeNode node_id={root} />
+            </TreeViewContext>
+          </div>
+          <div
+            data-desktop-pane="calendar"
+            tabIndex={-1}
+            className="content-visibility-auto overflow-y-auto flex-none max-lg:w-screen"
+          >
+            <Calendar />
+          </div>
+          {showGantt && (
+            <div
+              data-desktop-pane="gantt"
+              tabIndex={-1}
+              className="max-lg:w-screen max-lg:overflow-auto lg:contents"
+            >
+              <GanttChart indexColumnWidth={320} />
+            </div>
+          )}
+          <div
+            data-desktop-pane="timeline"
+            tabIndex={-1}
+            className="content-visibility-auto overflow-y-auto flex-none max-lg:w-screen"
+          >
+            <Timeline />
+          </div>
+          {hasPinned && (
+            <div
+              data-desktop-pane="pinned"
+              tabIndex={-1}
+              className="max-lg:flex max-lg:w-screen max-lg:overflow-x-auto lg:contents"
+            >
+              <TreeViewContext value={treeView}>
+                <PinnedSubTrees />
+              </TreeViewContext>
+            </div>
+          )}
         </div>
-        <div className="content-visibility-auto overflow-y-auto flex-none">
-          <Calendar />
-        </div>
-        <GanttChart indexColumnWidth={320} />
-        <div className={`content-visibility-auto overflow-y-auto flex-none`}>
-          <Timeline />
-        </div>
-        <TreeViewContext value={treeView}>
-          <PinnedSubTrees />
-        </TreeViewContext>
       </div>
     </div>
   );
@@ -1117,7 +1207,7 @@ const EdgeList = (props: {
   );
   const entries = useSelector(selectChildren, sameChildEntries);
   return entries ? (
-    <ol className="list-outside pl-[4em] content-visibility-auto">
+    <ol className="list-outside pl-[4em] content-visibility-auto max-lg:pl-4">
       {entries.map(([edgeId, childId]) => (
         <li key={edgeId}>
           <TreeNode node_id={childId} prefix={props.prefix} />
@@ -1293,13 +1383,13 @@ const TreeEntry = (props: {
 
   return (
     <EntryWrapper node_id={props.node_id}>
-      <div className="flex items-end w-fit content-visibility-auto">
+      <div className="flex items-end w-fit content-visibility-auto max-lg:w-full max-lg:flex-wrap">
         {is_root ? null : (
           <TextArea
             node_id={props.node_id}
             id={`${prefix}${props.node_id}`}
             className={utils.join(
-              "w-[29em] px-[0.75em] py-[0.5em]",
+              "w-[29em] px-[0.75em] py-[0.5em] max-lg:max-w-full max-lg:box-border",
               status === "done"
                 ? "text-red-600 dark:text-red-400"
                 : status === "dont"

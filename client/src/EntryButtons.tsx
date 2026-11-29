@@ -27,7 +27,7 @@ export const EntryButtons = (props: {
   const is_todo = props.status === "todo";
 
   return (
-    <div className="flex w-fit gap-x-[0.25em] items-baseline pt-[0.25em] content-visibility-auto">
+    <div className="flex w-fit gap-x-[0.25em] items-baseline pt-[0.25em] content-visibility-auto max-lg:w-full max-lg:flex-wrap">
       <CopyNodeIdButton node_id={props.node_id} />
       {is_root || !is_todo || <StartOrStopButtons node_id={props.node_id} />}
       {is_root || !is_todo || <TodoToDoneButton node_id={props.node_id} />}
