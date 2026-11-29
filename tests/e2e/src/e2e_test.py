@@ -356,6 +356,9 @@ async def test_offline_edit_syncs_after_reload(  # noqa: PLR0915
 
         status = page.get_by_role("status", name="Save status")
         await playwright.async_api.expect(status).to_have_text("Synced")
+        undo = page.get_by_role("button", name="Undo.", exact=True)
+        undo_position = await undo.bounding_box()
+        assert undo_position is not None
 
         # Serve the app shell on reload while withholding the sync API.
         await page.route(
@@ -368,6 +371,7 @@ async def test_offline_edit_syncs_after_reload(  # noqa: PLR0915
         task = page.locator("textarea#t-1")
         await task.fill(text)
         await playwright.async_api.expect(status).to_have_text("Unsaved editor changes")
+        assert await undo.bounding_box() == undo_position
         await task.blur()
 
         # Wait for both the creation and the text edit to be committed locally.
@@ -396,6 +400,7 @@ async def test_offline_edit_syncs_after_reload(  # noqa: PLR0915
         await playwright.async_api.expect(status).to_have_text(
             "Saved locally · Sync pending"
         )
+        assert await undo.bounding_box() == undo_position
         await page.reload()
         await _wait_for_desktop(page)
         await playwright.async_api.expect(task).to_have_value(text)
