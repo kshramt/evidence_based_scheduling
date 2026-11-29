@@ -19,12 +19,11 @@ const PlannedEvents = (props: { nodeId: types.TNodeId }) => {
   );
   const eventEls = React.useMemo(() => {
     if (!events) return null;
-    const n = events.length;
     return events
-      .filter((event) => utils.getEventStatus(event) === "created")
+      .map((event, i) => ({ event, i }))
+      .filter(({ event }) => utils.getEventStatus(event) === "created")
       .reverse()
-      .map((event, _i) => {
-        const i = n - 1 - _i;
+      .map(({ event, i }) => {
         return (
           <CalendarEventForm
             key={i}
