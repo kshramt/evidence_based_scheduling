@@ -106,6 +106,10 @@ async def _check_narrow_desktop(
         await details.click()
         dialog = page.get_by_role("dialog")
         await playwright.async_api.expect(dialog).to_be_visible()
+        planned = dialog.get_by_role("region", name="Planned events")
+        for name in ("Event start", "Use timezone for event start"):
+            box = await planned.get_by_label(name, exact=True).bounding_box()
+            assert box is not None and box["x"] + box["width"] <= width
         await dialog.get_by_role("button", name="Close task details").click()
         await playwright.async_api.expect(dialog).to_be_hidden()
         await nav.get_by_role("button", name="To-do queue", exact=True).click()

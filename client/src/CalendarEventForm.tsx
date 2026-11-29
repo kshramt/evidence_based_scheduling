@@ -55,30 +55,32 @@ const LocalTimeField = ({
   );
 
   return (
-    <>
-      <input
-        type="datetime-local"
-        aria-label={label}
-        aria-invalid={!valid}
-        value={valid ? times.getLocalStringOfTzTime(times.ensureTzTime(t)) : ""}
-        onChange={handleTimeChange}
-      />
-      <span className="text-right">TZ:</span>
-      <input
-        type="checkbox"
-        disabled={!valid}
-        className="self-stretch"
-        checked={times.tTzTime(t)}
-        onChange={handleTzChange}
-      />
-    </>
+    <div className="grid min-w-0 gap-1">
+      <label className="grid min-w-0 gap-1">
+        {label}
+        <input
+          type="datetime-local"
+          className="w-full min-w-0 box-border"
+          aria-invalid={!valid}
+          value={
+            valid ? times.getLocalStringOfTzTime(times.ensureTzTime(t)) : ""
+          }
+          onChange={handleTimeChange}
+        />
+      </label>
+      <label className="flex items-center gap-1 text-sm">
+        <input
+          type="checkbox"
+          aria-label={`Use timezone for ${label.toLowerCase()}`}
+          disabled={!valid}
+          checked={times.tTzTime(t)}
+          onChange={handleTzChange}
+        />
+        Use timezone
+      </label>
+    </div>
   );
 };
-
-const gridStyle = {
-  gridTemplateColumns: "max-content minmax(0, 1fr) max-content max-content",
-};
-const buttonRowStyle = { gridColumn: "span 4" };
 
 const positiveInteger = (value: number) =>
   Number.isSafeInteger(value) && value > 0 ? value : null;
@@ -223,14 +225,7 @@ const CalendarEventFormImpl = (props: {
   );
 
   return (
-    <form
-      noValidate
-      onSubmit={handleSubmit}
-      className="grid items-baseline gap-[0.5em] whitespace-nowrap [&>input]:min-w-0"
-      style={gridStyle}
-    >
-      {/* Row 1 */}
-      <span className="text-right">Start:</span>
+    <form noValidate onSubmit={handleSubmit} className="grid min-w-0 gap-2">
       <LocalTimeField
         label="Event start"
         t={start}
@@ -238,111 +233,98 @@ const CalendarEventFormImpl = (props: {
         valid={startValid}
         setValid={setStartValid}
       />
-
-      {/* Row 2 */}
-      <span className="text-right">Duration (min):</span>
-      <input
-        type="number"
-        step="any"
-        aria-label="Duration (minutes)"
-        aria-invalid={duration === null}
-        aria-describedby={
-          duration === null ? `${numberId}-duration` : undefined
-        }
-        value={durationInput}
-        onChange={(e) => setDurationInput(e.currentTarget.value)}
-      />
-      <div />
-      <div />
-      {duration === null && (
-        <span
-          id={`${numberId}-duration`}
-          className="whitespace-normal text-sm"
-          style={buttonRowStyle}
-        >
-          Enter a positive duration in minutes.
-        </span>
-      )}
-
-      {/* Row 3 */}
-      <span className="text-right">Delta (h):</span>
-      <input
-        type="number"
-        step="any"
-        aria-label="Repeat every (hours)"
-        aria-invalid={delta === null}
-        aria-describedby={delta === null ? `${numberId}-delta` : undefined}
-        value={deltaInput}
-        onChange={(e) => setDeltaInput(e.currentTarget.value)}
-      />
-      <div />
-      <div />
-      {delta === null && (
-        <span
-          id={`${numberId}-delta`}
-          className="whitespace-normal text-sm"
-          style={buttonRowStyle}
-        >
-          Enter a positive repeat interval in hours.
-        </span>
-      )}
-
-      {/* Row 4 */}
-      <span className="text-right">Limit type:</span>
-      <select value={getLimitType(limit)} onChange={handleLimitTypeChange}>
-        <option value="None">None</option>
-        <option value="Count">Count</option>
-        <option value="Until">Until</option>
-      </select>
-      <div />
-      <div />
-
-      {/* Conditional Row 5 */}
-      {limit !== null && (
-        <>
-          <span className="text-right">Limit:</span>
-          {times.tTime(limit) ? (
-            <LocalTimeField
-              label="Repeat until"
-              t={limit}
-              setT={setLimit}
-              valid={untilValid}
-              setValid={setUntilValid}
-            />
-          ) : (
+      <div className="grid grid-cols-2 gap-2">
+        <div className="min-w-0">
+          <label className="grid gap-1">
+            Duration (minutes)
             <input
               type="number"
-              step={1}
-              aria-label="Repeat count"
-              aria-invalid={countInvalid}
-              aria-describedby={countInvalid ? `${numberId}-count` : undefined}
-              value={countInput}
-              onChange={(e) => setCountInput(e.currentTarget.value)}
+              step="any"
+              className="w-full min-w-0 box-border"
+              aria-invalid={duration === null}
+              aria-describedby={
+                duration === null ? `${numberId}-duration` : undefined
+              }
+              value={durationInput}
+              onChange={(e) => setDurationInput(e.currentTarget.value)}
             />
-          )}
-          <div />
-          <div />
-          {countInvalid && (
-            <span
-              id={`${numberId}-count`}
-              className="whitespace-normal text-sm"
-              style={buttonRowStyle}
-            >
-              Enter a positive whole number of occurrences.
+          </label>
+          {duration === null && (
+            <span id={`${numberId}-duration`} className="text-sm">
+              Enter a positive duration in minutes.
             </span>
           )}
-        </>
+        </div>
+        <div className="min-w-0">
+          <label className="grid gap-1">
+            Repeat every (hours)
+            <input
+              type="number"
+              step="any"
+              className="w-full min-w-0 box-border"
+              aria-invalid={delta === null}
+              aria-describedby={
+                delta === null ? `${numberId}-delta` : undefined
+              }
+              value={deltaInput}
+              onChange={(e) => setDeltaInput(e.currentTarget.value)}
+            />
+          </label>
+          {delta === null && (
+            <span id={`${numberId}-delta`} className="text-sm">
+              Enter a positive repeat interval in hours.
+            </span>
+          )}
+        </div>
+      </div>
+      <label className="grid gap-1">
+        Repeat limit
+        <select value={getLimitType(limit)} onChange={handleLimitTypeChange}>
+          <option value="None">None</option>
+          <option value="Count">Count</option>
+          <option value="Until">Until</option>
+        </select>
+      </label>
+      {limit !== null &&
+        (times.tTime(limit) ? (
+          <LocalTimeField
+            label="Repeat until"
+            t={limit}
+            setT={setLimit}
+            valid={untilValid}
+            setValid={setUntilValid}
+          />
+        ) : (
+          <div>
+            <label className="grid gap-1">
+              Repeat count
+              <input
+                type="number"
+                step={1}
+                className="w-full min-w-0 box-border"
+                aria-invalid={countInvalid}
+                aria-describedby={
+                  countInvalid ? `${numberId}-count` : undefined
+                }
+                value={countInput}
+                onChange={(e) => setCountInput(e.currentTarget.value)}
+              />
+            </label>
+            {countInvalid && (
+              <span id={`${numberId}-count`} className="text-sm">
+                Enter a positive whole number of occurrences.
+              </span>
+            )}
+          </div>
+        ))}
+      {(!startValid || !untilValid) && (
+        <span role="status">
+          {startValid
+            ? "Enter a valid repeat-until time."
+            : "Enter a valid start time."}
+        </span>
       )}
-
-      {/* Row 6 */}
-      <div className="text-center" style={buttonRowStyle}>
-        {(!startValid || !untilValid) && (
-          <span role="status">
-            {startValid
-              ? "Enter a valid repeat-until time."
-              : "Enter a valid start time."}
-          </span>
-        )}
+      <div>
         <button type="submit" className="btn-icon" disabled={!canSubmit}>
           Set event
         </button>

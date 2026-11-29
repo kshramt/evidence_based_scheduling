@@ -31,11 +31,11 @@ test("cleared event dates stay blank and block saving an existing event", () => 
     );
     flushSync(() => host.querySelector("button")?.click());
     const startInput = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Event start"]',
+      'input[type="datetime-local"]',
     );
-    const untilInput = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Repeat until"]',
-    );
+    const untilInput = host.querySelectorAll<HTMLInputElement>(
+      'input[type="datetime-local"]',
+    )[1];
     const save = host.querySelector<HTMLButtonElement>("button");
     const nativeValue = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
@@ -51,6 +51,13 @@ test("cleared event dates stay blank and block saving an existing event", () => 
       });
     const originalStart = startInput.value;
     const originalUntil = untilInput.value;
+    expect(startInput.labels?.[0].textContent?.trim()).toBe("Event start");
+    expect(untilInput.labels?.[0].textContent?.trim()).toBe("Repeat until");
+    expect(
+      host.querySelectorAll(
+        'input[type="checkbox"][aria-label^="Use timezone for"]',
+      ),
+    ).toHaveLength(2);
     enter(startInput, "");
     expect(startInput.value).toBe("");
     expect(save.disabled).toBe(true);
@@ -82,14 +89,8 @@ test("invalid event numbers block submission and fractional durations are preser
     );
     const form = host.querySelector("form");
     const save = host.querySelector<HTMLButtonElement>('button[type="submit"]');
-    const duration = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Duration (minutes)"]',
-    );
-    const delta = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Repeat every (hours)"]',
-    );
-    const count = host.querySelector<HTMLInputElement>(
-      'input[aria-label="Repeat count"]',
+    const [duration, delta, count] = host.querySelectorAll<HTMLInputElement>(
+      'input[type="number"]',
     );
     const nativeValue = Object.getOwnPropertyDescriptor(
       HTMLInputElement.prototype,
