@@ -306,7 +306,7 @@ export const useToggle = (initialValue: boolean = false) => {
 
 export const node_ids_list_of_node_ids_string = (node_ids: string) => {
   const seen = new Set<types.TNodeId>();
-  for (const node_id of node_ids.split(" ")) {
+  for (const node_id of node_ids.split(/\s+/u)) {
     if (node_id && types.tNodeId(node_id) && !seen.has(node_id)) {
       seen.add(node_id);
     }

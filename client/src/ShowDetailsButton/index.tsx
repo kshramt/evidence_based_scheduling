@@ -1,4 +1,3 @@
-import * as Jotai from "jotai";
 import * as Mtc from "@mantine/core";
 import * as React from "react";
 
@@ -10,10 +9,9 @@ import TocForm from "src/TocForm";
 import TogglePinButton from "src/TogglePinButton";
 import * as actions from "src/actions";
 import * as consts from "src/consts";
-import * as states from "src/states";
-import * as toast from "src/toast";
 import * as types from "src/types";
 import * as utils from "src/utils";
+import { DependencyEditor } from "./DependencyEditor";
 
 const statusLabels = { todo: "To do", done: "Done", dont: "Won't do" };
 const dateTimeFormat = new Intl.DateTimeFormat(undefined, {
@@ -63,43 +61,6 @@ const TaskSummary = ({ nodeId }: { nodeId: types.TNodeId }) => {
 };
 
 const Details = (props: { node_id: types.TNodeId }) => {
-  const [new_edge_type, set_new_edge_type] =
-    React.useState<types.TEdgeType>("weak");
-  const handle_new_edge_type_change = React.useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const v = e.target.value;
-      if (types.is_TEdgeType(v)) {
-        set_new_edge_type(v);
-      } else {
-        toast.add("error", `Invalid edge type: ${v}`);
-      }
-    },
-    [set_new_edge_type],
-  );
-  const dispatch = types.useDispatch();
-  const nodeIds = Jotai.useAtomValue(states.nodeIdsState);
-  const handle_add_parents = React.useCallback(() => {
-    dispatch(
-      actions.add_edges_action(
-        utils.node_ids_list_of_node_ids_string(nodeIds).map((p) => ({
-          p,
-          c: props.node_id,
-          t: new_edge_type,
-        })),
-      ),
-    );
-  }, [dispatch, nodeIds, new_edge_type, props.node_id]);
-  const handle_add_children = React.useCallback(() => {
-    dispatch(
-      actions.add_edges_action(
-        utils.node_ids_list_of_node_ids_string(nodeIds).map((c) => ({
-          p: props.node_id,
-          c,
-          t: new_edge_type,
-        })),
-      ),
-    );
-  }, [dispatch, nodeIds, new_edge_type, props.node_id]);
   return (
     <div className="space-y-4">
       <TaskSummary nodeId={props.node_id} />
@@ -111,35 +72,7 @@ const Details = (props: { node_id: types.TNodeId }) => {
         <h2 id="task-dependencies" className={headingClass}>
           Dependencies
         </h2>
-        <div className="flex flex-wrap items-baseline gap-2">
-          <label className="flex items-baseline gap-2">
-            Type
-            <select
-              value={new_edge_type}
-              onChange={handle_new_edge_type_change}
-            >
-              {types.edgeTypeValues.map((type) => (
-                <option value={type} key={type}>
-                  {type}
-                </option>
-              ))}
-            </select>
-          </label>
-          <button
-            className="btn-icon"
-            onClick={handle_add_parents}
-            onDoubleClick={utils.prevent_propagation}
-          >
-            Add parents
-          </button>
-          <button
-            className="btn-icon"
-            onClick={handle_add_children}
-            onDoubleClick={utils.prevent_propagation}
-          >
-            Add children
-          </button>
-        </div>
+        <DependencyEditor nodeId={props.node_id} />
         <div>
           <h3 className="m-0 text-sm font-medium">Parents</h3>
           <ParentEdgeTable node_id={props.node_id} />
