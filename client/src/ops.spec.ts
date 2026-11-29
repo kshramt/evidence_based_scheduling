@@ -2,8 +2,8 @@ import { test, expect } from "vitest";
 import * as types from "./types";
 import * as T from "./ops";
 
-test("_parse_toc", () => {
-  const parsed = T._parse_toc(`0 a
+test("parseToc keeps the existing outline nesting", () => {
+  const parsed = T.parseToc(`0 a
 1 b
  2 ba
  3 bb
@@ -110,9 +110,9 @@ test("_parse_toc", () => {
     children: [],
   };
   root.children.push(c);
-  expect(parsed !== null).toBeTruthy();
-  if (parsed !== null) {
-    expect(ITocNode_equal(parsed, root)).toBeTruthy();
+  expect(parsed.ok).toBe(true);
+  if (parsed.ok) {
+    expect(ITocNode_equal(parsed.tree, root)).toBeTruthy();
   }
 });
 

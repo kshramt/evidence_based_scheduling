@@ -308,11 +308,12 @@ export const makeNodesOfToc = (
     toast.add("error", "TOC cannot be created for used nodes.");
     return;
   }
-  const toc_root = _parse_toc(payload.text);
-  if (toc_root === null) {
-    toast.add("error", `Failed to parse the TOC of node ${payload.nodeId}.`);
+  const parsed = parseToc(payload.text);
+  if (!parsed.ok) {
+    toast.add("error", parsed.message);
     return;
   }
+  const toc_root = parsed.tree;
   toc_root.id = payload.nodeId;
   make_tree_from_toc(toc_root, state);
   const edges = add_weak_edges_from_toc(toc_root, []);
@@ -381,84 +382,50 @@ export const setText = (
   }
 };
 
-export const _parse_toc = (s: string) => {
-  const lines = s.split("\n");
-  const root: ITocNode = {
+export const parseToc = (
+  text: string,
+): { ok: true; tree: ITocNode } | { ok: false; message: string } => {
+  const lines = text.split("\n");
+  const tree: ITocNode = {
     text: "",
     estimate: 0,
     children: [],
     id: "" as types.TNodeId,
     parent: null,
   };
-  let prev_level = -1;
-  let prev_node = root;
-  for (let i_line = 0; i_line < lines.length; ++i_line) {
-    const line = lines[i_line];
-    if (line === "") {
-      continue;
-    }
+  const parents = [tree];
+  for (const [index, line] of lines.entries()) {
+    if (!line.trim()) continue;
+    const lineNumber = index + 1;
     const level = leading_spaces_of(line);
-    const [estimate, text] = parse_line(line);
-    if (isNaN(estimate)) {
-      toast.add("error", `Line ${i_line} contains invalid estimate: ${s}`);
-      return null;
+    const [estimate, name] = parse_line(line);
+    if (!Number.isFinite(estimate) || !name.trim()) {
+      return {
+        ok: false,
+        message: `Line ${lineNumber}: enter an estimate in hours, a space, and the task name.`,
+      };
     }
-    if (prev_level < level) {
-      if (prev_level + 1 < level) {
-        toast.add("error", `Line ${i_line} of ${s} is indented too much.`);
-        return null;
-      }
-      const new_node = {
-        text: text,
-        estimate: estimate,
-        children: [],
-        id: "" as types.TNodeId,
-        parent: prev_node,
+    const parent = parents[level];
+    if (!parent) {
+      return {
+        ok: false,
+        message: `Line ${lineNumber}: use one space per nesting level without skipping a level.`,
       };
-      new_node.parent.children.push(new_node);
-      prev_node = new_node;
-    } else if (prev_level === level) {
-      if (prev_node.parent === null) {
-        toast.add(
-          "error",
-          `Must not happen: prev_node.parent === null in line ${i_line} of ${s}`,
-        );
-        return null;
-      }
-      const new_node = {
-        text: text,
-        estimate: estimate,
-        children: [],
-        id: "" as types.TNodeId,
-        parent: prev_node.parent,
-      };
-      new_node.parent.children.push(new_node);
-      prev_node = new_node;
-    } else {
-      while (level <= prev_level) {
-        --prev_level;
-        if (prev_node.parent === null) {
-          toast.add(
-            "error",
-            `Must not happen: prev_node.parent === null in line ${i_line} of ${s}`,
-          );
-          return null;
-        }
-        prev_node = prev_node.parent;
-      }
-      const new_node = {
-        text: text,
-        estimate: estimate,
-        children: [],
-        id: "" as types.TNodeId,
-        parent: prev_node,
-      };
-      new_node.parent.children.push(new_node);
-      prev_node = new_node;
     }
-    prev_level = level;
+    const node: ITocNode = {
+      text: name,
+      estimate,
+      children: [],
+      id: "" as types.TNodeId,
+      parent,
+    };
+    parent.children.push(node);
+    parents.length = level + 1;
+    parents.push(node);
   }
-  return root;
+  return tree.children.length > 0
+    ? { ok: true, tree }
+    : { ok: false, message: "Enter at least one task." };
 };
 
 const parse_line = (l: string): [number, string] => {
@@ -467,7 +434,7 @@ const parse_line = (l: string): [number, string] => {
   if (i < 1) {
     return [NaN, l];
   }
-  const estimate = parseFloat(l.slice(0, i));
+  const estimate = Number(l.slice(0, i));
   const text = l.slice(i + 1);
   return [estimate, text];
 };
