@@ -1042,11 +1042,12 @@ const TodoQueueNodes = (props: {
   const nodeFilterQuery = React.useDeferredValue(
     Jotai.useAtomValue(states.nodeFilterQueryState),
   );
-  const { nodeIds: queue } = useQueue(true, nodeFilterQuery);
+  const { nodeIds: queue, matchCount } = useQueue(true, nodeFilterQuery);
   useQueueJump(true, nodeFilterQuery, queue, props.virtuosoRef);
   return (
     <VirtualizedQueueNodes
       node_ids={queue}
+      matchCount={nodeFilterQuery ? matchCount : 0}
       showHeader
       virtuosoRef={props.virtuosoRef}
     />
@@ -1078,9 +1079,15 @@ const nonTodoQueueComponents = {};
 
 const VirtualizedQueueNodes = (props: {
   node_ids: types.TNodeId[];
+  matchCount: number;
   virtuosoRef: React.Ref<Rv.VirtuosoHandle>;
   showHeader?: boolean;
 }) => {
+  const { matchCount, showHeader = false } = props;
+  const context = React.useMemo(
+    () => ({ matchCount, showHeader }),
+    [matchCount, showHeader],
+  );
   return (
     <Rv.Virtuoso
       style={{ height: "100%" }}
@@ -1090,18 +1097,32 @@ const VirtualizedQueueNodes = (props: {
       components={
         props.showHeader ? todoQueueComponents : nonTodoQueueComponents
       }
-      itemContent={props.showHeader ? todoQueueItemContent : queueItemContent}
+      context={context}
+      itemContent={queueItemContent}
       ref={props.virtuosoRef}
     />
   );
 };
 
-function queueItemContent(index: number, nodeId: types.TNodeId) {
-  return <QueueEntry index={index} node_id={nodeId} />;
-}
-
-function todoQueueItemContent(index: number, nodeId: types.TNodeId) {
-  return queueItemContent(index + 1, nodeId);
+function queueItemContent(
+  index: number,
+  nodeId: types.TNodeId,
+  { matchCount, showHeader }: { matchCount: number; showHeader: boolean },
+) {
+  const match = index < matchCount;
+  return (
+    <div
+      data-search-match={match || undefined}
+      className={
+        match
+          ? "relative before:pointer-events-none before:absolute before:inset-y-0 before:left-0 before:z-10 before:w-0.5 before:bg-sky-700 dark:before:bg-sky-400"
+          : undefined
+      }
+    >
+      {match && <span className="sr-only">Search match</span>}
+      <QueueEntry index={showHeader ? index + 1 : index} node_id={nodeId} />
+    </div>
+  );
 }
 
 function queueComputeItemKey(_: number, nodeId: types.TNodeId) {
@@ -1183,11 +1204,12 @@ const NonTodoQueueNodes = (props: {
   const nodeFilterQuery = React.useDeferredValue(
     Jotai.useAtomValue(states.nodeFilterQueryState),
   );
-  const { nodeIds: node_ids } = useQueue(false, nodeFilterQuery);
+  const { nodeIds: node_ids, matchCount } = useQueue(false, nodeFilterQuery);
   useQueueJump(false, nodeFilterQuery, node_ids, props.virtuosoRef);
   return (
     <VirtualizedQueueNodes
       node_ids={node_ids}
+      matchCount={nodeFilterQuery ? matchCount : 0}
       virtuosoRef={props.virtuosoRef}
     />
   );
@@ -1323,19 +1345,27 @@ const MobileQueueNodes = () => {
     return nodeFilterQuery.toLowerCase().split(" ");
   }, [nodeFilterQuery]);
 
-  const node_ids = React.useMemo(() => {
-    return ops
-      .sorted_keys_of(queue)
-      .filter((node_id) => {
-        return (
-          !(show_todo_only && statuses[node_id] !== "todo") &&
-          getIsMatch(processedQuery, texts[node_id], node_id)
-        );
-      })
-      .slice(0, 100);
+  const { nodeIds, matchCount } = React.useMemo(() => {
+    const matches = ops.sorted_keys_of(queue).filter((node_id) => {
+      return (
+        !(show_todo_only && statuses[node_id] !== "todo") &&
+        getIsMatch(processedQuery, texts[node_id], node_id)
+      );
+    });
+    return { nodeIds: matches.slice(0, 100), matchCount: matches.length };
   }, [queue, show_todo_only, statuses, processedQuery, texts]);
 
-  return <MobileQueueNodesImpl node_ids={node_ids} />;
+  return (
+    <>
+      {nodeFilterQuery && (
+        <p role="status" className="m-0 px-2 py-1 text-sm">
+          {matchCount} {matchCount === 1 ? "match" : "matches"}
+          {matchCount > nodeIds.length && ` · Showing first ${nodeIds.length}`}
+        </p>
+      )}
+      <MobileQueueNodesImpl node_ids={nodeIds} />
+    </>
+  );
 };
 
 const MobileQueueNodesImpl = (props: { node_ids: types.TNodeId[] }) => {
