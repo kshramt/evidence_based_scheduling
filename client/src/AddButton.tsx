@@ -12,6 +12,7 @@ export const AddButton = (props: {
   node_id: types.TNodeId;
   prefix?: undefined | string;
   id?: string;
+  label?: string;
 }) => {
   const dispatch = useDispatch();
   const session = React.use(states.session_key_context);
@@ -19,6 +20,7 @@ export const AddButton = (props: {
     states.show_mobile_atom_map.get(session),
   );
   const prefix = props.prefix || consts.TREE_PREFIX;
+  const label = props.label ?? "Add child task";
   const handle_click = React.useCallback(() => {
     dispatch(
       actions.add_action({ node_id: props.node_id, show_mobile: show_mobile }),
@@ -27,6 +29,9 @@ export const AddButton = (props: {
   }, [props.node_id, dispatch, show_mobile, prefix]);
   return (
     <button
+      type="button"
+      aria-label={label}
+      title={label}
       className="btn-icon"
       id={props.id}
       onClick={handle_click}

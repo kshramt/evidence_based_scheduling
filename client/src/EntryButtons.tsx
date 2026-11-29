@@ -57,6 +57,9 @@ const MoveUpButton = (props: { node_id: types.TNodeId }) => {
       className="btn-icon"
       onClick={on_click}
       ref={moveUpButtonRefOf(props.node_id)}
+      type="button"
+      aria-label="Move task up"
+      title="Move task up"
       onDoubleClick={utils.prevent_propagation}
     >
       {consts.MOVE_UP_MARK}
@@ -76,6 +79,9 @@ const MoveDownButton = (props: { node_id: types.TNodeId }) => {
       className="btn-icon"
       onClick={on_click}
       ref={moveDownButtonRefOf(props.node_id)}
+      type="button"
+      aria-label="Move task down"
+      title="Move task down"
       onDoubleClick={utils.prevent_propagation}
     >
       {consts.MOVE_DOWN_MARK}

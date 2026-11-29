@@ -466,12 +466,15 @@ const Menu = (props: {
       <ToolbarSaveStatus ctx={props.ctx} />
       <button
         className="btn-icon"
+        type="button"
+        aria-label="Stop all timers"
+        title="Stop all timers"
         onClick={stop_all}
         onDoubleClick={prevent_propagation}
       >
         {consts.STOP_MARK}
       </button>
-      <AddButton node_id={root} id="add-root-button" />
+      <AddButton node_id={root} id="add-root-button" label="Add task" />
       <button
         className="btn-icon"
         aria-label="Undo."
@@ -1156,12 +1159,15 @@ const MobileMenu = (props: {
       <ToolbarSaveStatus ctx={props.ctx} />
       <button
         className="btn-icon"
+        type="button"
+        aria-label="Stop all timers"
+        title="Stop all timers"
         onClick={stop_all}
         onDoubleClick={prevent_propagation}
       >
         {consts.STOP_MARK}
       </button>
-      <AddButton node_id={root} />
+      <AddButton node_id={root} label="Add task" />
       <button
         className="btn-icon"
         aria-label="Undo."
