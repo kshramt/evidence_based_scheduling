@@ -10,9 +10,10 @@ export const add = <K1 extends PropertyKey, Data extends object>(
   swapped: TSwapped<K1, Data>,
   k1: K1,
   value: Data,
+  excludedKey?: keyof Data,
 ) => {
   x[k1] = value;
-  addToSwapped(k1, swapped, value);
+  addToSwapped(k1, swapped, value, excludedKey);
 };
 
 export const del = <K1 extends PropertyKey, Data extends object>(
@@ -64,13 +65,14 @@ export const set = <K1 extends PropertyKey, Data extends object>(
 
 export const swapKeys = <K1 extends PropertyKey, Data extends object>(
   x: Record<K1, Data>,
+  excludedKey?: keyof Data,
 ) => {
   const swapped: TSwapped<K1, Data> = {};
   for (const k1 in x) {
     if (!Object.prototype.hasOwnProperty.call(x, k1)) {
       continue;
     }
-    addToSwapped(k1, swapped, x[k1]);
+    addToSwapped(k1, swapped, x[k1], excludedKey);
   }
   return swapped;
 };
@@ -79,8 +81,10 @@ const addToSwapped = <K1 extends PropertyKey, Data extends object>(
   k1: K1,
   swapped: TSwapped<K1, Data>,
   value: Data,
+  excludedKey?: keyof Data,
 ) => {
   for (const k2 in value) {
+    if (k2 === excludedKey) continue;
     if (!Object.prototype.hasOwnProperty.call(value, k2)) {
       continue;
     }

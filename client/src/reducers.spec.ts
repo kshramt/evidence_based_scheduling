@@ -5,6 +5,7 @@ import {
   eval_,
   set_estimate_action,
   set_range_value_action,
+  set_text_action,
   show_path_to_selected_node,
   start_action,
   stop_action,
@@ -12,10 +13,43 @@ import {
   toggle_show_children,
 } from "./actions";
 import { BiGramPredictor, TriGramPredictor } from "./next_action_predictor";
-import { emptyStateOf, keys_of } from "./ops";
+import { emptyStateOf, keys_of, new_cache_of, swapNodes } from "./ops";
 import { getRootReducer } from "./reducers";
 import type { TNodeId } from "./types";
+import { REDO_TYPE, UNDO_TYPE, undoableOf } from "./undoable";
 import { getStringOfLocalTime } from "./utils";
+
+test("task text is stored once and remains available to views, undo and reload", () => {
+  const initial = emptyStateOf();
+  const root = initial.data.root;
+  const reduce = undoableOf(
+    getRootReducer(
+      initial,
+      new BiGramPredictor<TNodeId>(0.9),
+      new TriGramPredictor<TNodeId>(0.9),
+      10,
+    ),
+    initial,
+  );
+  const added = reduce(
+    initial,
+    add_action({ node_id: root, show_mobile: false }),
+  );
+  const id = keys_of(added.data.queue)[0];
+  const first = reduce(added, set_text_action({ k: id, text: "first" }));
+  const second = reduce(first, set_text_action({ k: id, text: "edited" }));
+  expect(second.swapped_nodes).toBe(first.swapped_nodes);
+  expect(added.swapped_nodes).not.toHaveProperty("text_patches");
+  expect(swapNodes(second.data.nodes)).not.toHaveProperty("text_patches");
+  const patches = second.data.nodes[id].text_patches;
+  expect(patches).toHaveLength(2);
+  expect(new_cache_of(0, patches).text).toBe("edited");
+  expect(second.swapped_caches.text?.[id]).toBe("edited");
+  const undone = reduce(second, { type: UNDO_TYPE });
+  expect(undone.swapped_caches.text?.[id]).toBe("first");
+  expect(undone.data.nodes[id].text_patches).toHaveLength(1);
+  expect(reduce(undone, { type: REDO_TYPE })).toEqual(second);
+});
 
 test("opening a path leaves visible edges and their parent counts alone", () => {
   const initial = emptyStateOf();

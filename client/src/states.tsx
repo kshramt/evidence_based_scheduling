@@ -154,7 +154,7 @@ const get_state_and_patch = async (arg: {
       predicted_next_nodes: [],
       swapped_caches: swapper.swapKeys(caches),
       swapped_edges: swapper.swapKeys(parsed_data.data.edges),
-      swapped_nodes: swapper.swapKeys(parsed_data.data.nodes),
+      swapped_nodes: ops.swapNodes(parsed_data.data.nodes),
       drawerStack: [],
     };
     patch = parsed_data.patch;

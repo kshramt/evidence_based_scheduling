@@ -303,6 +303,31 @@ async def _check_queue_navigation(
     await playwright.async_api.expect(search).to_be_focused()
     await playwright.async_api.expect(match_status).to_have_count(0)
 
+    await _check_search_focus_after_edit(page, parent, rows, child_text)
+
+
+async def _check_search_focus_after_edit(
+    page: playwright.async_api.Page,
+    parent: playwright.async_api.Locator,
+    rows: playwright.async_api.Locator,
+    child_text: str,
+) -> None:
+    search = page.get_by_role("textbox", name="Search tasks")
+    await search.fill(child_text)
+    await parent.fill("short task edited")
+    await page.keyboard.press("Meta+k")
+    await playwright.async_api.expect(search).to_be_focused()
+    assert await search.evaluate(
+        "(input) => input.selectionStart === 0 && input.selectionEnd === input.value.length"
+    )
+    await playwright.async_api.expect(parent).to_have_value("short task edited")
+    # The queue label is rendered from committed task text.
+    await playwright.async_api.expect(
+        rows.get_by_role("button", name="short task edited", exact=True)
+    ).to_be_attached()
+    await parent.fill("short task")
+    await parent.blur()
+
 
 async def _open_auth(
     page: playwright.async_api.Page, url: str, field: str

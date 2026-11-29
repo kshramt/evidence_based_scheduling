@@ -24,6 +24,9 @@ const new_id_of = (state: types.TStateDraftWithReadonly) =>
   id_string_of_number(++state.data.id_seq);
 const id_string_of_number = (x: number) => x.toString(36);
 
+export const swapNodes = (nodes: types.TNodes) =>
+  swapper.swapKeys(nodes, "text_patches");
+
 export const emptyStateOf = (): types.TState => {
   const id_seq = 0;
   const root = id_string_of_number(id_seq) as types.TNodeId;
@@ -60,7 +63,7 @@ export const emptyStateOf = (): types.TState => {
     predicted_next_nodes: [],
     swapped_caches: swapper.swapKeys(caches),
     swapped_edges: swapper.swapKeys(data.edges),
-    swapped_nodes: swapper.swapKeys(data.nodes),
+    swapped_nodes: swapNodes(data.nodes),
     drawerStack: [],
   };
 };
@@ -144,7 +147,13 @@ export const add_node = (
   const edge_id = new_edge_id_of(state);
   const node = new_node_value_of([edge_id]);
   const edge = { p: parent_node_id, c: node_id, t: "strong" as const };
-  swapper.add(state.data.nodes, state.swapped_nodes, node_id, node);
+  swapper.add(
+    state.data.nodes,
+    state.swapped_nodes,
+    node_id,
+    node,
+    "text_patches",
+  );
   swapper.add(state.data.edges, state.swapped_edges, edge_id, edge);
   swapper.set(
     state.data.nodes,
@@ -365,15 +374,9 @@ export const setText = (
       DIFF_WU.call(xs, ys),
       ys,
     );
-    swapper.set(
-      state.data.nodes,
-      state.swapped_nodes,
-      nodeId,
-      "text_patches",
-      immer.produce(state.data.nodes[nodeId].text_patches, (text_patches) => {
-        text_patches.push({ created_at: Date.now(), ops });
-      }),
-    );
+    // The rendered text is indexed separately. Only the node needs its patches.
+    const textPatches = immer.castDraft(state.data.nodes[nodeId].text_patches);
+    textPatches.push({ created_at: Date.now(), ops });
     swapper.set(state.caches, state.swapped_caches, nodeId, "text", text);
   }
 };

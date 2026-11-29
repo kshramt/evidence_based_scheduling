@@ -176,7 +176,10 @@ export type TState = {
   readonly predicted_next_nodes: TNodeId[];
   readonly swapped_caches: swapper.TSwapped1<TCaches>;
   readonly swapped_edges: swapper.TSwapped1<TData["edges"]>;
-  readonly swapped_nodes: swapper.TSwapped1<TData["nodes"]>;
+  readonly swapped_nodes: Omit<
+    swapper.TSwapped1<TData["nodes"]>,
+    "text_patches"
+  >;
   readonly drawerStack: TNodeId[];
 };
 export type TGanttZoom = "D" | "W" | "M" | "Q" | "Y";
