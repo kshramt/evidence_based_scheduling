@@ -195,7 +195,6 @@ export const add_edges = (
       continue;
     }
     if (checks.has_edge(edge.p, edge.c, state)) {
-      toast.add("error", `Edges for ${JSON.stringify(edge)} already exist.`);
       continue;
     }
     const edge_id = new_edge_id_of(state);

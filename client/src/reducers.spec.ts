@@ -1,6 +1,7 @@
 import { expect, test, vi } from "vitest";
 import {
   add_action,
+  add_edges_action,
   delete_range_action,
   eval_,
   set_estimate_action,
@@ -18,6 +19,73 @@ import { getRootReducer } from "./reducers";
 import type { TNodeId } from "./types";
 import { REDO_TYPE, UNDO_TYPE, undoableOf } from "./undoable";
 import { getStringOfLocalTime } from "./utils";
+import * as toast from "./toast";
+
+vi.mock("./toast", { spy: true });
+
+test("adding mixed dependencies skips duplicates without changing existing edges", () => {
+  const initial = emptyStateOf();
+  const reduce = undoableOf(
+    getRootReducer(
+      initial,
+      new BiGramPredictor<TNodeId>(0.9),
+      new TriGramPredictor<TNodeId>(0.9),
+      10,
+    ),
+    initial,
+  );
+  const add = add_action({ node_id: initial.data.root, show_mobile: false });
+  const tasks = reduce(reduce(reduce(initial, add), add), add);
+  const [parent, existing, fresh] = keys_of(tasks.data.queue);
+  const before = reduce(
+    tasks,
+    add_edges_action([{ p: parent, c: existing, t: "strong", hide: true }]),
+  );
+  const existingEdgeId = keys_of(before.data.nodes[parent].children)[0];
+  const notify = vi.mocked(toast.add).mockImplementation(() => undefined);
+  try {
+    const after = reduce(
+      before,
+      add_edges_action([
+        { p: parent, c: existing, t: "weak" },
+        { p: parent, c: fresh, t: "weak" },
+        { p: parent, c: fresh, t: "strong" },
+      ]),
+    );
+    expect(after.data.edges[existingEdgeId]).toEqual(
+      before.data.edges[existingEdgeId],
+    );
+    expect(keys_of(after.data.nodes[parent].children)).toHaveLength(2);
+    expect(
+      keys_of(after.data.nodes[fresh].parents).map(
+        (id) => after.data.edges[id],
+      ),
+    ).toContainEqual({ p: parent, c: fresh, t: "weak" });
+    expect(after.swapped_caches.n_hidden_child_edges?.[parent]).toBe(1);
+    expect(
+      notify.mock.calls.filter(([severity]) => severity === "error"),
+    ).toEqual([]);
+    expect(
+      reduce(after, add_edges_action([{ p: parent, c: existing, t: "weak" }])),
+    ).toBe(after);
+    expect(reduce(after, { type: UNDO_TYPE })).toEqual(before);
+    const redone = reduce(before, { type: REDO_TYPE });
+    expect(redone).toEqual(after);
+    const rejected = reduce(
+      redone,
+      add_edges_action([
+        { p: fresh, c: parent, t: "weak" },
+        { p: parent, c: initial.data.root, t: "weak" },
+      ]),
+    );
+    expect(rejected.data.edges).toEqual(after.data.edges);
+    expect(
+      notify.mock.calls.filter(([severity]) => severity === "error"),
+    ).toHaveLength(2);
+  } finally {
+    notify.mockRestore();
+  }
+});
 
 test("task text is stored once and remains available to views, undo and reload", () => {
   const initial = emptyStateOf();
