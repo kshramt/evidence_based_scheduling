@@ -76,6 +76,15 @@ test("previews pasted dependencies and blocks invalid targets before confirming 
     expect(host.querySelectorAll("li")).toHaveLength(1);
     flushSync(() => parents.click());
     expect(writes).toEqual([[{ p: other, c: target, t: "weak" }]]);
+    const strong = host.querySelector<HTMLInputElement>(
+      'input[type="radio"][value="strong"]',
+    );
+    if (!strong) throw new Error("Expected strong dependency option");
+    flushSync(() => strong.click());
+    expect(strong.checked).toBe(true);
+    flushSync(() => children.click());
+    expect(writes[1]).toEqual([{ p: target, c: other, t: "strong" }]);
+    expect(input.value).toBe(`${other}\n${other}`);
   } finally {
     root.unmount();
     host.remove();

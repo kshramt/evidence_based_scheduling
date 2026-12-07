@@ -3,7 +3,7 @@ import * as React from "react";
 import TopButton from "src/TopButton";
 import * as actions from "src/actions";
 import * as consts from "src/consts";
-import * as toast from "src/toast";
+import { DependencyTypeField } from "src/DependencyTypeField";
 import * as types from "src/types";
 import * as utils from "src/utils";
 
@@ -25,18 +25,10 @@ const EdgeRow = (props: { edge_id: types.TEdgeId; target: "p" | "c" }) => {
     [props.edge_id, dispatch],
   );
   const set_edge_type = React.useCallback(
-    (e: React.ChangeEvent<HTMLSelectElement>) => {
-      const edge_type = e.target.value;
-      if (types.is_TEdgeType(edge_type)) {
-        dispatch(
-          actions.set_edge_type_action({
-            edge_id: props.edge_id,
-            edge_type,
-          }),
-        );
-      } else {
-        toast.add("error", `Invalid edge type: ${edge_type}`);
-      }
+    (edge_type: types.TEdgeType) => {
+      dispatch(
+        actions.set_edge_type_action({ edge_id: props.edge_id, edge_type }),
+      );
     },
     [props.edge_id, dispatch],
   );
@@ -47,17 +39,7 @@ const EdgeRow = (props: { edge_id: types.TEdgeId; target: "p" | "c" }) => {
     <tr>
       <EdgeRowContent node_id={nodeId} />
       <td className="p-[0.25em]">
-        <select
-          aria-label="Dependency type"
-          value={edgeT}
-          onChange={set_edge_type}
-        >
-          {types.edgeTypeValues.map((t, i) => (
-            <option value={t} key={i}>
-              {t}
-            </option>
-          ))}
-        </select>
+        <DependencyTypeField value={edgeT} onChange={set_edge_type} />
       </td>
       <td className="p-[0.25em]">
         <input

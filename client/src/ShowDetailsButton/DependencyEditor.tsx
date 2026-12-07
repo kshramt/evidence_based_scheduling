@@ -1,6 +1,7 @@
 import * as Jotai from "jotai";
 import * as React from "react";
 
+import { DependencyTypeField } from "src/DependencyTypeField";
 import * as actions from "src/actions";
 import * as ops from "src/ops";
 import * as states from "src/states";
@@ -94,22 +95,11 @@ export const DependencyEditor = ({ nodeId }: { nodeId: types.TNodeId }) => {
         )}
       </div>
       <div className="flex flex-wrap items-baseline gap-2">
-        <label className="flex items-baseline gap-2">
-          Dependency type
-          <select
-            value={edgeType}
-            onChange={(event) => {
-              const value = event.currentTarget.value;
-              if (types.is_TEdgeType(value)) setEdgeType(value);
-            }}
-          >
-            {types.edgeTypeValues.map((type) => (
-              <option value={type} key={type}>
-                {type}
-              </option>
-            ))}
-          </select>
-        </label>
+        <DependencyTypeField
+          value={edgeType}
+          onChange={setEdgeType}
+          showLabel
+        />
         <button
           type="button"
           className="btn-icon"

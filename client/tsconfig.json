@@ -18,6 +18,9 @@
     "noEmit": true,
     "jsx": "react-jsx",
     "baseUrl": "./",
+    "paths": {
+      "vitest/browser": ["./node_modules/vitest/browser/context.d.ts"]
+    },
     "noFallthroughCasesInSwitch": true,
     "noImplicitReturns": true
   },
