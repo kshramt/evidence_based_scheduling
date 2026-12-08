@@ -81,3 +81,88 @@ test("previews pasted dependencies and blocks invalid targets before confirming 
     host.remove();
   }
 });
+
+test.each(["parents", "children"] as const)(
+  "adding %s skips existing targets and adds the rest once",
+  (direction) => {
+    const initial = emptyStateOf();
+    const reduce = getRootReducer(
+      initial,
+      new BiGramPredictor<TNodeId>(0.9),
+      new TriGramPredictor<TNodeId>(0.9),
+      10,
+    );
+    const add = add_action({ node_id: initial.data.root, show_mobile: false });
+    const tasks = reduce(reduce(reduce(initial, add), add), add);
+    const [target, existing, fresh] = keys_of(tasks.data.queue);
+    const edge = (id: TNodeId): TEdge =>
+      direction === "parents"
+        ? { p: id, c: target, t: "weak" }
+        : { p: target, c: id, t: "weak" };
+    const before = reduce(
+      tasks,
+      add_edges_action([{ ...edge(existing), t: "strong", hide: true }]),
+    );
+    const writes: TEdge[][] = [];
+    const store = configureStore({
+      reducer: (current: TState = before, action): TState => {
+        if (add_edges_action.match(action)) writes.push(action.payload);
+        return reduce(current, action);
+      },
+    });
+    const host = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(host);
+    try {
+      flushSync(() =>
+        root.render(
+          <Provider store={store}>
+            <Jotai.Provider>
+              <DependencyEditor nodeId={target} />
+            </Jotai.Provider>
+          </Provider>,
+        ),
+      );
+      const input = host.querySelector("textarea");
+      const button = [...host.querySelectorAll("button")].find(
+        (item) => item.textContent === `Add ${direction}`,
+      );
+      const native = Object.getOwnPropertyDescriptor(
+        HTMLTextAreaElement.prototype,
+        "value",
+      );
+      if (!input || !native || !button)
+        throw new Error("Expected dependency fields");
+      const enter = (value: string) =>
+        flushSync(() => {
+          native.set?.call(input, value);
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      enter(existing);
+      expect(button.disabled).toBe(true);
+      expect(host.textContent).toContain(`skipped when adding ${direction}`);
+      enter(`${existing} ${fresh} ${fresh}`);
+      expect(button.disabled).toBe(false);
+      expect(host.querySelectorAll("li")).toHaveLength(2);
+      flushSync(() => button.click());
+      expect(writes).toEqual([[edge(fresh)]]);
+      expect(Object.values(store.getState().data.edges)).toContainEqual({
+        ...edge(existing),
+        t: "strong",
+        hide: true,
+      });
+      expect(Object.values(store.getState().data.edges)).toContainEqual(
+        edge(fresh),
+      );
+      expect(button.disabled).toBe(true);
+      flushSync(() => button.click());
+      expect(writes).toHaveLength(1);
+      enter(`${existing} missing`);
+      expect(button.disabled).toBe(true);
+      enter(`${target} ${fresh}`);
+      expect(button.disabled).toBe(true);
+    } finally {
+      root.unmount();
+      host.remove();
+    }
+  },
+);

@@ -38,12 +38,13 @@ export const DependencyEditor = ({ nodeId }: { nodeId: types.TNodeId }) => {
   );
   const existingParents = taskIds.filter((id) => parentIds.has(id));
   const existingChildren = taskIds.filter((id) => childIds.has(id));
+  const newParents = taskIds.filter((id) => !parentIds.has(id));
+  const newChildren = taskIds.filter((id) => !childIds.has(id));
   const commonError = unknown.length > 0 || self;
   const blocked = commonError || taskIds.length === 0;
-  const parentBlocked =
-    blocked || nodeId === root || existingParents.length > 0;
+  const parentBlocked = blocked || nodeId === root || newParents.length === 0;
   const childBlocked =
-    blocked || taskIds.includes(root) || existingChildren.length > 0;
+    blocked || taskIds.includes(root) || newChildren.length === 0;
 
   return (
     <div className="grid gap-2">
@@ -77,10 +78,16 @@ export const DependencyEditor = ({ nodeId }: { nodeId: types.TNodeId }) => {
         {self && <p className="m-0">A task cannot depend on itself.</p>}
         {repeated && <p className="m-0">Repeated IDs are listed once.</p>}
         {existingParents.length > 0 && (
-          <p className="m-0">Already parents {existingParents.join(", ")}.</p>
+          <p className="m-0">
+            Already parents {existingParents.join(", ")}; skipped when adding
+            parents.
+          </p>
         )}
         {existingChildren.length > 0 && (
-          <p className="m-0">Already children {existingChildren.join(", ")}.</p>
+          <p className="m-0">
+            Already children {existingChildren.join(", ")}; skipped when adding
+            children.
+          </p>
         )}
         {(nodeId === root || taskIds.includes(root)) && (
           <p className="m-0">The root task cannot be a child.</p>
@@ -110,7 +117,7 @@ export const DependencyEditor = ({ nodeId }: { nodeId: types.TNodeId }) => {
           onClick={() =>
             dispatch(
               actions.add_edges_action(
-                taskIds.map((p) => ({ p, c: nodeId, t: edgeType })),
+                newParents.map((p) => ({ p, c: nodeId, t: edgeType })),
               ),
             )
           }
@@ -125,7 +132,7 @@ export const DependencyEditor = ({ nodeId }: { nodeId: types.TNodeId }) => {
           onClick={() =>
             dispatch(
               actions.add_edges_action(
-                taskIds.map((c) => ({ p: nodeId, c, t: edgeType })),
+                newChildren.map((c) => ({ p: nodeId, c, t: edgeType })),
               ),
             )
           }
