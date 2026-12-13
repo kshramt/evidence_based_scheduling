@@ -37,7 +37,7 @@ RUN apt-get update --error-on=any \
    && apt-get clean \
    && rm -rf /var/lib/apt/lists/*
 
-FROM hadolint/hadolint:v2.12.0-alpine AS hadolint_base
+FROM hadolint/hadolint:v2.15.1-alpine AS hadolint_base
 ARG SOURCE_DATE_EPOCH
 ENV SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-0}
 
